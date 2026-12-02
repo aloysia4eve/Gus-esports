@@ -40,6 +40,65 @@ font-size:12px;
 from{transform:scale(.94);opacity:.7}
 to{transform:scale(1.06);opacity:1}
 }
+/* GUS ESPORTS - RESPONSIVE FIX */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+img {
+  max-width: 100%;
+}
+.shell {
+  width: 100%;
+  min-width: 0;
+}
+.page,
+.panel,
+.card,
+.twoCol,
+.grid,
+.formGrid {
+  min-width: 0;
+  max-width: 100%;
+}
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  .shell {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .actions .btn {
+    font-size: 10px;
+    padding: 8px;
+  }
+  .panel {
+    padding: 13px;
+  }
+  .twoCol,
+  .grid,
+  .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cardFoot,
+  .listRow {
+    flex-wrap: wrap;
+  }
+  .filters select {
+    width: 100%;
+    min-width: 0;
+  .modal {
+    padding: 14px;
+  }
+} 
 </style></head>
 <body>
 <div id="gusLoader">
