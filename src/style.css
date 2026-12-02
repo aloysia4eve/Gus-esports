@@ -1,0 +1,26 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101018;
+  color: white;
+}
+
+.app {
+  min-height: 100vh;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+h1 {
+  color: #00e5ff;
+  font-size: 38px;
+}
+
+h2 {
+  margin-top: 40px;
+  color: #ffd700;
+}
