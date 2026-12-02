@@ -6,7 +6,7 @@ import './style.css'
 function App() {
   return (
     <iframe
-      src="./gus-app.html"
+      src={`${import.meta.env.BASE_URL}gus-app.html`}
       title="GUS ESPORTS"
       style={{
         width: '100%',
