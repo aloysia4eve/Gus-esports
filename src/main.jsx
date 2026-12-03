@@ -1,7 +1,7 @@
 
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { supabase } from './Supabase.js'
+import { supabase } from './supabase.js'
 import './style.css'
 
 function App() {
