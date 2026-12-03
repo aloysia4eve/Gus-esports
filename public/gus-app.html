@@ -106,7 +106,44 @@ function renderTournaments(){let g=document.getElementById('gameFilter').value,s
 function renderHome(){setTimeout(renderExtras,0);document.getElementById('featured').innerHTML=events.filter(e=>e.status!=='Completed').slice(0,3).map(card).join('');document.getElementById('statUpcoming').textContent=String(events.filter(e=>e.status==='Upcoming').length).padStart(2,'0');document.getElementById('statLive').textContent=String(events.filter(e=>e.status==='Live').length).padStart(2,'0')}
 function details(id){selected=events.find(e=>e.id===id);showPage('details');document.getElementById('detailContent').innerHTML=`<div class="eyebrow">${gameTag(selected.game,1)} / ${esc(selected.category)}</div><h1 class="pageTitle">${esc(selected.name)}</h1><p class="muted">${esc(selected.desc)}</p><div class="twoCol" style="margin-top:20px"><div class="panel"><h3>Tournament information</h3>${row('Game',gameName(selected.game))}${row('Category',selected.category)}${row('Format',selected.mode)}${row('Map',selected.map)}${row('Date',fmt(selected.date))}${row('Start time',selected.time)}${row('Registration deadline',selected.deadline.replace('T',' '))}${row('Entry fee',selected.fee?'₹'+selected.fee:'FREE')}${row('Prize pool','₹'+selected.prize)}${row('Slots',selected.booked+'/'+selected.total+' booked · '+(selected.total-selected.booked)+' available')}<h3 style="margin-top:20px">Rules & eligibility</h3><p class="muted small">${esc(selected.rules)}</p></div><div class="panel"><h3>Slots & registration</h3><div style="font:800 38px 'Barlow Condensed'">${selected.total-selected.booked}<span class="muted" style="font:12px 'DM Sans'"> / ${selected.total} available</span></div><div class="slotbar"><i style="width:${selected.booked/selected.total*100}%"></i></div><p class="muted small">All participating accounts must be Level 50 or above.</p><button class="btn primary" style="width:100%;margin-top:12px" ${selected.status!=='Upcoming'||selected.booked>=selected.total?'disabled':''} onclick="startReg(${selected.id})">Register for tournament</button><p class="muted small" style="margin-top:12px">Instagram follow confirmation is required before registration.</p><a class="btn ghost" style="display:block;text-align:center;margin-top:8px" target="_blank" href="https://www.instagram.com/gus_esports/">Follow on Instagram ↗</a></div></div>`}
 function row(a,b){return `<div class="listRow"><span class="muted">${a}</span><b>${esc(b)}</b></div>`}
-function startReg(id){selected=events.find(e=>e.id===id);regDraft={eventId:id,mode:selected.mode,players:Array.from({length:selected.mode==='Solo'?1:selected.mode==='Duo'?2:4},()=>({ign:'',uid:'',level:''})),igl:'',team:'',email:'',phone:'',follow:false,teamLogo:''};showPage('register');renderReg()}
+
+function startReg(id){
+  if(!window.gusPlayerUser){
+    window.gusPendingTournament=id;
+    const panel=document.getElementById('gusAuthPanel');
+    panel.style.display='flex';
+    document.querySelectorAll('#gusAuthPanel [id^="gus"]').forEach(()=>{});
+    document.getElementById('gusHome').hidden=true;
+    document.getElementById('gusSignup').hidden=true;
+    document.getElementById('gusLogin').hidden=false;
+    document.getElementById('gusForgot').hidden=true;
+    document.getElementById('gusReset').hidden=true;
+    document.getElementById('gusAuthMessage').textContent='Tournament register karne ke liye pehle login karo.';
+    return;
+  }
+
+  selected=events.find(e=>e.id===id);
+  if(!selected)return;
+
+  regDraft={
+    eventId:id,
+    mode:selected.mode,
+    players:Array.from(
+      {length:selected.mode==='Solo'?1:selected.mode==='Duo'?2:4},
+      ()=>({ign:'',uid:'',level:''})
+    ),
+    igl:'',
+    team:'',
+    email:window.gusPlayerUser.email||'',
+    phone:'',
+    follow:false,
+    teamLogo:''
+  };
+
+  showPage('register');
+  renderReg();
+}
+  
 function renderReg(){let n=regDraft.players.length;document.getElementById('registrationContent').innerHTML=`<div class="twoCol"><div class="panel"><h3>${esc(selected.name)} · ${selected.mode}</h3><div class="notice">Minimum account level: 50+ for every participating player. Enter each player's own IGN and UID in a separate block.</div><div style="margin-top:15px"><div class="formGroup"><label>Team name ${selected.mode==='Solo'?'(optional)':''}</label><input class="field" id="teamName" placeholder="Enter team name" value="${esc(regDraft.team)}" oninput="regDraft.team=this.value"></div>${selected.mode==='Squad'?`<div class="formGroup" style="margin-top:12px"><label>IGL name (required)</label><input class="field" id="igl" placeholder="Enter IGL name" value="${esc(regDraft.igl)}" oninput="regDraft.igl=this.value"></div>`:''}<div id="players">${regDraft.players.map((p,i)=>`<div class="playerBlock"><strong>PLAYER ${i+1}${selected.mode==='Squad'&&i===0?' · IGL PLAYER':''}</strong><div class="formGrid"><div class="formGroup"><label>In-game name</label><input class="field" value="${esc(p.ign)}" placeholder="Player ${i+1} IGN" oninput="regDraft.players[${i}].ign=this.value"></div><div class="formGroup"><label>UID</label><input class="field" value="${esc(p.uid)}" placeholder="Player ${i+1} UID" oninput="regDraft.players[${i}].uid=this.value"></div><div class="formGroup full"><label>Account level (must be 50+)</label><input class="field" type="number" min="50" value="${esc(p.level)}" placeholder="Enter account level" oninput="regDraft.players[${i}].level=this.value"></div></div></div>`).join('')}</div>${selected.mode!=='Solo'?`<div class="formGroup"><label>Team logo upload (captain)</label><input class="field" type="file" accept="image/*" onchange="regDraft.teamLogo=this.files[0]?.name||''"></div>`:''}<div class="formGrid" style="margin-top:12px"><div class="formGroup"><label>Captain email</label><input class="field" type="email" placeholder="Email address" value="${esc(regDraft.email)}" oninput="regDraft.email=this.value"></div><div class="formGroup"><label>Captain phone</label><input class="field" type="tel" placeholder="Phone number" value="${esc(regDraft.phone)}" oninput="regDraft.phone=this.value"></div></div><div style="margin-top:15px"><label style="font-size:11px"><input type="checkbox" ${regDraft.follow?'checked':''} onchange="regDraft.follow=this.checked"> I have followed GUS ESPORTS on Instagram.</label> <a class="muted small" href="https://www.instagram.com/gus_esports/" target="_blank">Open Instagram ↗</a></div><button class="btn primary" style="width:100%;margin-top:18px" onclick="reviewReg()">Continue to review →</button></div></div><div class="panel"><h3>Registration summary</h3>${row('Tournament',selected.name)}${row('Format',selected.mode)}${row('Players',n)}${row('Entry fee',selected.fee?'₹'+selected.fee:'FREE')}${row('Prize pool','₹'+selected.prize)}<p class="muted small">Your registration will not be confirmed until the required payment verification or owner approval is completed.</p></div></div>`}
 function reviewReg(){if(!regDraft.follow){toast('Please complete the Instagram follow confirmation.');return}if(regDraft.players.some(p=>!p.ign.trim()||!p.uid.trim()||Number(p.level)<50)){toast('Enter IGN, UID and Level 50+ for every player.');return}if(selected.mode==='Squad'&&!regDraft.igl.trim()){toast('Enter the IGL name.');return}if(!regDraft.email||!regDraft.phone){toast('Enter captain email and phone.');return}if(selected.mode!=='Solo'&&!regDraft.team.trim()){toast('Enter team name.');return}document.getElementById('step1').classList.remove('active');document.getElementById('step2').classList.add('active');document.getElementById('registrationContent').innerHTML=`<div class="panel"><h3>Review your registration</h3>${row('Tournament',selected.name)}${row('Format',selected.mode)}${row('Team',regDraft.team||'Individual')}${row('IGL',regDraft.igl||'—')}${regDraft.players.map((p,i)=>row('Player '+(i+1),p.ign+' · UID '+p.uid+' · Level '+p.level)).join('')}${row('Captain contact',regDraft.email+' · '+regDraft.phone)}${row('Entry fee',selected.fee?'₹'+selected.fee:'FREE')}<div class="notice warn" style="margin-top:15px">This is a front-end demonstration. No actual payment will be collected here.</div><button class="btn primary" style="margin-top:15px" onclick="paymentStage()">Continue to final stage →</button> <button class="btn" onclick="renderReg()">Edit details</button></div>`}
 function paymentStage(){document.getElementById('step2').classList.remove('active');document.getElementById('step3').classList.add('active');document.getElementById('registrationContent').innerHTML=`<div class="panel"><div class="eyebrow">Final stage</div><h2>${selected.fee?'Payment stage':'Free registration'}</h2><div style="font:800 42px 'Barlow Condensed';margin:10px 0">${selected.fee?'₹'+selected.fee:'₹0'}</div><p class="muted small">${selected.fee?'A real payment gateway is not connected in this preview. Do not send money using this demo.':'No entry fee is required for this tournament.'}</p>${selected.fee?'<div class="notice warn">Paid registration is disabled in this preview. A verified payment gateway and backend must be configured before accepting payments.</div>':'<div class="notice">This demo will create a local pending registration only. A live platform must allocate slots centrally and confirm registrations through its backend.</div>'}<button class="btn primary" style="margin-top:16px" ${selected.fee?'disabled':''} onclick="completeDemo()">Complete demo registration</button></div>`}
@@ -315,12 +352,30 @@ function delFaq(i){if(!confirm('Delete this question?'))return;let l=faqs();l.sp
       d.success?p.resolve(d):p.reject(new Error(d.message||'Failed'));
     }
 
-    if(d.type==='GUS_AUTH_SESSION' && d.event==='PASSWORD_RECOVERY'){
-      panel.style.display='flex';
-      show('reset');
-      say('Email verified. Create your new password.');
+    
+if(d.type==='GUS_AUTH_SESSION'){
+  if(d.event==='PASSWORD_RECOVERY'){
+    panel.style.display='flex';
+    show('reset');
+    say('Email verified. Create your new password.');
+  }
+
+  if(d.authenticated && d.user){
+    window.gusPlayerUser=d.user;
+    
+    if(window.gusPendingTournament){
+      const tournamentId=window.gusPendingTournament;
+      window.gusPendingTournament=null;
+      panel.style.display='none';
+      startReg(tournamentId);
     }
-  });
+  }
+
+  if(!d.authenticated){
+    window.gusPlayerUser=null;
+  }
+}
+    
 
   document.getElementById('gusAuthOpen').onclick=()=>{
     panel.style.display='flex';
