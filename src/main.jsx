@@ -8,99 +8,144 @@ function App() {
   const iframeRef = React.useRef(null)
 
   React.useEffect(() => {
-    function receiveMessage(event) {
+    function sendSession(eventName, session) {
+      iframeRef.current?.contentWindow?.postMessage({
+        type: 'GUS_AUTH_SESSION',
+        event: eventName,
+        authenticated: !!session?.user,
+        user: session?.user
+          ? {
+              id: session.user.id,
+              email: session.user.email,
+              name: session.user.user_metadata?.full_name
+            }
+          : null
+      }, window.location.origin)
+    }
+
+    const { data: authListener } =
+      supabase.auth.onAuthStateChange((event, session) => {
+        sendSession(event, session)
+      })
+
+    async function receiveMessage(event) {
       if (event.origin !== window.location.origin) return
       if (event.source !== iframeRef.current?.contentWindow) return
 
       const data = event.data
       if (!data || data.type !== 'GUS_AUTH') return
 
-      async function handleAuth() {
+      const redirectUrl =
+        window.location.origin + import.meta.env.BASE_URL
+
+      try {
         let result
 
-        try {
-          switch (data.action) {
-            case 'signup':
-              result = await supabase.auth.signUp({
-                email: data.email,
-                password: data.password,
-                options: {
-                  data: { full_name: data.name }
-                }
-              })
-              break
+        switch (data.action) {
+          case 'signup':
+            result = await supabase.auth.signUp({
+              email: data.email,
+              password: data.password,
+              options: {
+                data: { full_name: data.name },
+                emailRedirectTo: redirectUrl
+              }
+            })
+            break
 
-            case 'login':
-              result = await supabase.auth.signInWithPassword({
-                email: data.email,
-                password: data.password
-              })
-              break
+          case 'login':
+            result = await supabase.auth.signInWithPassword({
+              email: data.email,
+              password: data.password
+            })
+            break
 
-            case 'verify_signup':
-              result = await supabase.auth.verifyOtp({
-                email: data.email,
-                token: data.token,
-                type: 'signup'
-              })
-              break
-              case 'verify_recovery':
-  result = await supabase.auth.verifyOtp({
-    email: data.email,
-    token: data.token,
-    type: 'recovery'
-  })
-  break
+          case 'verify_signup':
+            result = await supabase.auth.verifyOtp({
+              email: data.email,
+              token: data.token,
+              type: 'signup'
+            })
+            break
 
-            case 'send_reset':
-              result = await supabase.auth.resetPasswordForEmail(
-                data.email
-              )
-              break
+          case 'send_reset':
+            result = await supabase.auth.resetPasswordForEmail(
+              data.email,
+              { redirectTo: redirectUrl }
+            )
+            break
 
-            case 'update_password':
-              result = await supabase.auth.updateUser({
-                password: data.password
-              })
-              break
+          case 'verify_recovery':
+            result = await supabase.auth.verifyOtp({
+              email: data.email,
+              token: data.token,
+              type: 'recovery'
+            })
+            break
 
-            case 'logout':
-              result = await supabase.auth.signOut()
-              break
+          case 'update_password':
+            result = await supabase.auth.updateUser({
+              password: data.password
+            })
+            break
 
-            default:
-              throw new Error('Unknown authentication action')
-          }
+          case 'logout':
+            result = await supabase.auth.signOut()
+            break
 
-          if (result?.error) throw result.error
-
-          iframeRef.current?.contentWindow?.postMessage({
-            type: 'GUS_AUTH_RESULT',
-            requestId: data.requestId,
-            success: true,
-            user: result?.data?.user || null,
-            message: 'Success'
-          }, window.location.origin)
-        } catch (error) {
-          iframeRef.current?.contentWindow?.postMessage({
-            type: 'GUS_AUTH_RESULT',
-            requestId: data.requestId,
-            success: false,
-            message: error.message
-          }, window.location.origin)
+          default:
+            throw new Error('Unknown authentication action')
         }
-      }
 
-      handleAuth()
+        if (result?.error) throw result.error
+
+        iframeRef.current?.contentWindow?.postMessage({
+          type: 'GUS_AUTH_RESULT',
+          requestId: data.requestId,
+          success: true,
+          user: result?.data?.user || null,
+          message: 'Success'
+        }, window.location.origin)
+
+      } catch (error) {
+        iframeRef.current?.contentWindow?.postMessage({
+          type: 'GUS_AUTH_RESULT',
+          requestId: data.requestId,
+          success: false,
+          message: error.message
+        }, window.location.origin)
+      }
     }
 
     window.addEventListener('message', receiveMessage)
-    return () => window.removeEventListener('message', receiveMessage)
+
+    return () => {
+      window.removeEventListener('message', receiveMessage)
+      authListener.subscription.unsubscribe()
+    }
   }, [])
+
+  async function handleIframeLoad() {
+    const { data } = await supabase.auth.getSession()
+
+    iframeRef.current?.contentWindow?.postMessage({
+      type: 'GUS_AUTH_SESSION',
+      event: 'INITIAL_SESSION',
+      authenticated: !!data.session?.user,
+      user: data.session?.user
+        ? {
+            id: data.session.user.id,
+            email: data.session.user.email,
+            name: data.session.user.user_metadata?.full_name
+          }
+        : null
+    }, window.location.origin)
+  }
 
   return (
     <iframe
       ref={iframeRef}
+      onLoad={handleIframeLoad}
       src={`${import.meta.env.BASE_URL}gus-app.html`}
       title="GUS ESPORTS"
       style={{
@@ -114,4 +159,3 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App />)
-
