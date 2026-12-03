@@ -44,6 +44,13 @@ function App() {
                 type: 'signup'
               })
               break
+              case 'verify_recovery':
+  result = await supabase.auth.verifyOtp({
+    email: data.email,
+    token: data.token,
+    type: 'recovery'
+  })
+  break
 
             case 'send_reset':
               result = await supabase.auth.resetPasswordForEmail(
