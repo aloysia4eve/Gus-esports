@@ -153,4 +153,9 @@ function delAnn(i){if(!confirm('Delete this announcement?'))return;let a=ld('gus
 function addFaq(){let q=document.getElementById('fQ').value.trim(),a=document.getElementById('fA').value.trim();if(!q||!a){toast('Enter question and answer.');return}let l=faqs();l.push({q,a});sv('gusFaq',l);extraTab('faq',document.getElementById('adminContent'));renderFaq()}
 function editFaq(i){let l=faqs(),q=prompt('Question',l[i].q);if(q===null)return;let a=prompt('Answer',l[i].a);if(a===null)return;l[i].q=q.trim()||l[i].q;l[i].a=a.trim()||l[i].a;sv('gusFaq',l);extraTab('faq',document.getElementById('adminContent'));renderFaq()}
 function delFaq(i){if(!confirm('Delete this question?'))return;let l=faqs();l.splice(i,1);sv('gusFaq',l);extraTab('faq',document.getElementById('adminContent'));renderFaq()}
-</script></body></html>
+</script>
+
+<!-- GUS PLAYER AUTHENTICATION CODE YAHAN ADD HOGA -->
+
+</body>
+</html>
