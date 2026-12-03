@@ -165,42 +165,98 @@ function delFaq(i){if(!confirm('Delete this question?'))return;let l=faqs();l.sp
 #gusAuthPanel .auth-link{background:transparent;color:#c4b5fd}
 #gusAuthMessage{font-size:13px;overflow-wrap:anywhere}
 #gusAuthOpen{position:fixed;right:18px;bottom:18px;z-index:99998;background:#7c3aed;color:white;padding:13px 18px;border:0;border-radius:10px}
+
+<style>
+#gusAuthPanel {
+  display:none; position:fixed; inset:0; z-index:99999;
+  background:#080817ee; align-items:center; justify-content:center;
+  padding:16px; font-family:Arial,sans-serif;
+}
+#gusAuthPanel .auth-card {
+  background:#15152b; color:white; width:100%; max-width:390px;
+  padding:26px; border-radius:18px; box-sizing:border-box;
+  border:1px solid #38345d; box-shadow:0 15px 50px #0009;
+}
+#gusAuthPanel h2 {text-align:center;color:#c4b5fd;margin-top:5px}
+#gusAuthPanel h3 {text-align:center}
+#gusAuthPanel input {
+  box-sizing:border-box;width:100%;padding:13px;margin:7px 0;
+  border:1px solid #494568;border-radius:9px;
+  background:#22223b;color:white;font-size:14px;
+}
+#gusAuthPanel button {
+  padding:12px;border:0;border-radius:9px;cursor:pointer;
+  margin:5px 0;font-weight:bold;
+}
+#gusAuthPanel .auth-action {
+  width:100%;background:#7c3aed;color:white;
+}
+#gusAuthPanel .auth-secondary {
+  width:100%;background:#292744;color:#ddd;
+  border:1px solid #514b78;
+}
+#gusAuthPanel .auth-link {
+  background:transparent;color:#c4b5fd;
+}
+#gusAuthPanel [hidden] {display:none!important}
+#gusAuthMessage {
+  font-size:13px;text-align:center;overflow-wrap:anywhere;
+  color:#ddd;min-height:18px;
+}
+#gusAuthOpen {
+  position:fixed;right:18px;bottom:18px;z-index:99998;
+  background:#7c3aed;color:white;padding:13px 18px;
+  border:0;border-radius:10px;font-weight:bold;
+}
 </style>
 
-<button id="gusAuthOpen" type="button">Player Login / Signup</button>
+<button id="gusAuthOpen" type="button">PLAYER ACCOUNT</button>
 
 <div id="gusAuthPanel">
   <div class="auth-card">
-    <button id="gusAuthClose" type="button" style="float:right">✕</button>
+    <button id="gusAuthClose" type="button"
+      class="auth-secondary" style="float:right;width:auto">✕</button>
+
     <h2>GUS ESPORTS</h2>
 
-    <h3>Player Signup</h3>
-    <input id="gusName" placeholder="Full Name">
-    <input id="gusSignupEmail" type="email" placeholder="Email">
-    <input id="gusSignupPassword" type="password" placeholder="Password (8+ characters)">
-    <button class="auth-action" id="gusSignupBtn">Sign Up</button>
+    <section id="gusHome">
+      <h3>Welcome Player</h3>
+      <p style="text-align:center;color:#bbb">Access your player account</p>
+      <button class="auth-action" id="gusGoSignup">SIGN UP</button>
+      <button class="auth-secondary" id="gusGoLogin">LOG IN</button>
+    </section>
 
-    <hr>
+    <section id="gusSignup" hidden>
+      <h3>CREATE ACCOUNT</h3>
+      <input id="gusName" placeholder="Full Name">
+      <input id="gusSignupEmail" type="email" placeholder="Email">
+      <input id="gusSignupPassword" type="password" placeholder="Password (8+ characters)">
+      <button class="auth-action" id="gusSignupBtn">CREATE ACCOUNT</button>
+      <button class="auth-secondary" data-back>BACK</button>
+    </section>
 
-    <h3>Player Login</h3>
-    <input id="gusLoginEmail" type="email" placeholder="Email">
-    <input id="gusLoginPassword" type="password" placeholder="Password">
-    <button class="auth-action" id="gusLoginBtn">Login</button>
-    <button class="auth-link" id="gusForgotBtn">Forgot Password?</button>
+    <section id="gusLogin" hidden>
+      <h3>PLAYER LOGIN</h3>
+      <input id="gusLoginEmail" type="email" placeholder="Email">
+      <input id="gusLoginPassword" type="password" placeholder="Password">
+      <button class="auth-action" id="gusLoginBtn">LOGIN</button>
+      <button class="auth-link" id="gusForgotBtn">Forgot Password?</button>
+      <button class="auth-secondary" data-back>BACK</button>
+    </section>
 
-    <div id="gusOtpArea" style="display:none">
-      <hr>
-      <h3 id="gusOtpTitle">Email OTP</h3>
-      <input id="gusOtp" inputmode="numeric" maxlength="8" placeholder="Enter OTP">
-      <button class="auth-action" id="gusVerifyBtn">Verify OTP</button>
-    </div>
+    <section id="gusForgot" hidden>
+      <h3>RESET PASSWORD</h3>
+      <input id="gusForgotEmail" type="email" placeholder="Registered Email">
+      <button class="auth-action" id="gusSendReset">SEND RESET LINK</button>
+      <button class="auth-secondary" data-back>BACK</button>
+    </section>
 
-    <div id="gusNewPassword" style="display:none">
-      <h3>Create New Password</h3>
+    <section id="gusReset" hidden>
+      <h3>CREATE NEW PASSWORD</h3>
       <input id="gusNewPass" type="password" placeholder="New Password">
       <input id="gusConfirmPass" type="password" placeholder="Confirm Password">
-      <button class="auth-action" id="gusUpdatePassBtn">Update Password</button>
-    </div>
+      <button class="auth-action" id="gusUpdatePass">UPDATE PASSWORD</button>
+    </section>
 
     <p id="gusAuthMessage" aria-live="polite"></p>
   </div>
@@ -211,9 +267,24 @@ function delFaq(i){if(!confirm('Delete this question?'))return;let l=faqs();l.sp
   const panel=document.getElementById('gusAuthPanel');
   const msg=document.getElementById('gusAuthMessage');
   const pending={};
-  let count=0,email='',pendingAction='';
+  let count=0;
 
-  function say(t){msg.textContent=t}
+  const views={
+    home:document.getElementById('gusHome'),
+    signup:document.getElementById('gusSignup'),
+    login:document.getElementById('gusLogin'),
+    forgot:document.getElementById('gusForgot'),
+    reset:document.getElementById('gusReset')
+  };
+
+  function say(text){msg.textContent=text}
+
+  function show(name){
+    Object.keys(views).forEach(key=>{
+      views[key].hidden=key!==name;
+    });
+    say('');
+  }
 
   function auth(action,values={}){
     return new Promise((resolve,reject)=>{
@@ -226,7 +297,7 @@ function delFaq(i){if(!confirm('Delete this question?'))return;let l=faqs();l.sp
       setTimeout(()=>{
         if(pending[requestId]){
           delete pending[requestId];
-          reject(new Error('Request timed out. Try again.'));
+          reject(new Error('Request timed out. Please try again.'));
         }
       },20000);
     });
@@ -235,79 +306,97 @@ function delFaq(i){if(!confirm('Delete this question?'))return;let l=faqs();l.sp
   window.addEventListener('message',event=>{
     if(event.origin!==window.location.origin)return;
     const d=event.data;
-    if(!d||d.type!=='GUS_AUTH_RESULT')return;
-    const p=pending[d.requestId];
-    if(!p)return;
-    delete pending[d.requestId];
-    d.success?p.resolve(d):p.reject(new Error(d.message||'Failed'));
+    if(!d)return;
+
+    if(d.type==='GUS_AUTH_RESULT'){
+      const p=pending[d.requestId];
+      if(!p)return;
+      delete pending[d.requestId];
+      d.success?p.resolve(d):p.reject(new Error(d.message||'Failed'));
+    }
+
+    if(d.type==='GUS_AUTH_SESSION' && d.event==='PASSWORD_RECOVERY'){
+      panel.style.display='flex';
+      show('reset');
+      say('Email verified. Create your new password.');
+    }
   });
 
-  document.getElementById('gusAuthOpen').onclick=()=>panel.style.display='flex';
-  document.getElementById('gusAuthClose').onclick=()=>panel.style.display='none';
+  document.getElementById('gusAuthOpen').onclick=()=>{
+    panel.style.display='flex';
+    show('home');
+  };
+
+  document.getElementById('gusAuthClose').onclick=()=>{
+    panel.style.display='none';
+  };
+
+  document.getElementById('gusGoSignup').onclick=()=>show('signup');
+  document.getElementById('gusGoLogin').onclick=()=>show('login');
+
+  document.querySelectorAll('#gusAuthPanel [data-back]').forEach(btn=>{
+    btn.onclick=()=>show('home');
+  });
 
   document.getElementById('gusSignupBtn').onclick=async()=>{
-    email=document.getElementById('gusSignupEmail').value.trim();
     const name=document.getElementById('gusName').value.trim();
+    const email=document.getElementById('gusSignupEmail').value.trim();
     const password=document.getElementById('gusSignupPassword').value;
-    if(!name||!email||password.length<8)return say('Enter name, email and password (8+ characters).');
+
+    if(!name||!email||password.length<8)
+      return say('Enter name, email and password (8+ characters).');
+
     try{
-      await auth('signup',{email,name,password});
-      pendingAction='verify_signup';
-      document.getElementById('gusOtpArea').style.display='block';
-      document.getElementById('gusOtpTitle').textContent='Signup Verification OTP';
-      say('OTP sent. Check your email.');
+      await auth('signup',{name,email,password});
+      show('login');
+      say('Confirmation link sent. Check your email.');
     }catch(e){say(e.message)}
   };
 
   document.getElementById('gusLoginBtn').onclick=async()=>{
-    email=document.getElementById('gusLoginEmail').value.trim();
+    const email=document.getElementById('gusLoginEmail').value.trim();
     const password=document.getElementById('gusLoginPassword').value;
+
     if(!email||!password)return say('Enter email and password.');
+
     try{
       await auth('login',{email,password});
       say('Login successful!');
     }catch(e){say(e.message)}
   };
 
-  document.getElementById('gusForgotBtn').onclick=async()=>{
-    email=document.getElementById('gusLoginEmail').value.trim();
-    if(!email)return say('Enter your email in the Login email field.');
+  document.getElementById('gusForgotBtn').onclick=()=>{
+    document.getElementById('gusForgotEmail').value=
+      document.getElementById('gusLoginEmail').value.trim();
+    show('forgot');
+  };
+
+  document.getElementById('gusSendReset').onclick=async()=>{
+    const email=document.getElementById('gusForgotEmail').value.trim();
+    if(!email)return say('Enter your registered email.');
+
     try{
       await auth('send_reset',{email});
-      pendingAction='verify_recovery';
-      document.getElementById('gusOtpArea').style.display='block';
-      document.getElementById('gusOtpTitle').textContent='Password Reset OTP';
-      say('Reset OTP sent. Check your email.');
+      say('Password reset link sent. Check your email.');
     }catch(e){say(e.message)}
   };
 
-  document.getElementById('gusVerifyBtn').onclick=async()=>{
-    const token=document.getElementById('gusOtp').value.trim();
-    if(!token)return say('Enter the OTP.');
-    try{
-      await auth(pendingAction,{email,token});
-      if(pendingAction==='verify_recovery'){
-        document.getElementById('gusNewPassword').style.display='block';
-        say('OTP verified. Create your new password.');
-      }else{
-        say('Email verified! You can now log in.');
-      }
-    }catch(e){say(e.message)}
-  };
-
-  document.getElementById('gusUpdatePassBtn').onclick=async()=>{
+  document.getElementById('gusUpdatePass').onclick=async()=>{
     const password=document.getElementById('gusNewPass').value;
     const confirm=document.getElementById('gusConfirmPass').value;
+
     if(password.length<8)return say('Password must be at least 8 characters.');
     if(password!==confirm)return say('Passwords do not match.');
+
     try{
       await auth('update_password',{password});
-      say('Password updated successfully. You can log in.');
-      document.getElementById('gusNewPassword').style.display='none';
+      show('login');
+      say('Password updated. You can now log in.');
     }catch(e){say(e.message)}
   };
 })();
 </script>
+  
 
 
 </body>
