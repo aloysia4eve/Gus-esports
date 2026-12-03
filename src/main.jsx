@@ -1,4 +1,3 @@
-
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { supabase } from './supabase.js'
@@ -7,22 +6,34 @@ import './style.css'
 function App() {
   const iframeRef = React.useRef(null)
 
-  React.useEffect(() => {
-    function sendSession(eventName, session) {
-      iframeRef.current?.contentWindow?.postMessage({
-        type: 'GUS_AUTH_SESSION',
-        event: eventName,
-        authenticated: !!session?.user,
-        user: session?.user
-          ? {
-              id: session.user.id,
-              email: session.user.email,
-              name: session.user.user_metadata?.full_name
-            }
-          : null
-      }, window.location.origin)
+  const latestAuthRef = React.useRef({
+    event: 'INITIAL_SESSION',
+    session: null,
+    received: false
+  })
+
+  function sendSession(eventName, session) {
+    latestAuthRef.current = {
+      event: eventName,
+      session,
+      received: true
     }
 
+    iframeRef.current?.contentWindow?.postMessage({
+      type: 'GUS_AUTH_SESSION',
+      event: eventName,
+      authenticated: !!session?.user,
+      user: session?.user
+        ? {
+            id: session.user.id,
+            email: session.user.email,
+            name: session.user.user_metadata?.full_name
+          }
+        : null
+    }, window.location.origin)
+  }
+
+  React.useEffect(() => {
     const { data: authListener } =
       supabase.auth.onAuthStateChange((event, session) => {
         sendSession(event, session)
@@ -60,27 +71,11 @@ function App() {
             })
             break
 
-          case 'verify_signup':
-            result = await supabase.auth.verifyOtp({
-              email: data.email,
-              token: data.token,
-              type: 'signup'
-            })
-            break
-
           case 'send_reset':
             result = await supabase.auth.resetPasswordForEmail(
               data.email,
               { redirectTo: redirectUrl }
             )
-            break
-
-          case 'verify_recovery':
-            result = await supabase.auth.verifyOtp({
-              email: data.email,
-              token: data.token,
-              type: 'recovery'
-            })
             break
 
           case 'update_password':
@@ -126,17 +121,31 @@ function App() {
   }, [])
 
   async function handleIframeLoad() {
-    const { data } = await supabase.auth.getSession()
+    const { data, error } = await supabase.auth.getSession()
+
+    if (error) {
+      console.error('Session error:', error.message)
+      return
+    }
+
+    const latest = latestAuthRef.current
+    const session = latest.received
+      ? latest.session
+      : data.session
+
+    const eventName = latest.received
+      ? latest.event
+      : 'INITIAL_SESSION'
 
     iframeRef.current?.contentWindow?.postMessage({
       type: 'GUS_AUTH_SESSION',
-      event: 'INITIAL_SESSION',
-      authenticated: !!data.session?.user,
-      user: data.session?.user
+      event: eventName,
+      authenticated: !!session?.user,
+      user: session?.user
         ? {
-            id: data.session.user.id,
-            email: data.session.user.email,
-            name: data.session.user.user_metadata?.full_name
+            id: session.user.id,
+            email: session.user.email,
+            name: session.user.user_metadata?.full_name
           }
         : null
     }, window.location.origin)
