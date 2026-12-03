@@ -155,7 +155,160 @@ function editFaq(i){let l=faqs(),q=prompt('Question',l[i].q);if(q===null)return;
 function delFaq(i){if(!confirm('Delete this question?'))return;let l=faqs();l.splice(i,1);sv('gusFaq',l);extraTab('faq',document.getElementById('adminContent'));renderFaq()}
 </script>
 
-<!-- GUS PLAYER AUTHENTICATION CODE YAHAN ADD HOGA -->
+
+<style>
+#gusAuthPanel{display:none;position:fixed;inset:0;z-index:99999;background:#000c;align-items:center;justify-content:center;padding:16px}
+#gusAuthPanel .auth-card{background:#151525;color:white;width:100%;max-width:390px;padding:24px;border-radius:16px}
+#gusAuthPanel input{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;border:1px solid #555;border-radius:8px;background:#222238;color:white}
+#gusAuthPanel button{padding:11px;border:0;border-radius:8px;cursor:pointer;margin:5px 0}
+#gusAuthPanel .auth-action{width:100%;background:#7c3aed;color:white;font-weight:bold}
+#gusAuthPanel .auth-link{background:transparent;color:#c4b5fd}
+#gusAuthMessage{font-size:13px;overflow-wrap:anywhere}
+#gusAuthOpen{position:fixed;right:18px;bottom:18px;z-index:99998;background:#7c3aed;color:white;padding:13px 18px;border:0;border-radius:10px}
+</style>
+
+<button id="gusAuthOpen" type="button">Player Login / Signup</button>
+
+<div id="gusAuthPanel">
+  <div class="auth-card">
+    <button id="gusAuthClose" type="button" style="float:right">✕</button>
+    <h2>GUS ESPORTS</h2>
+
+    <h3>Player Signup</h3>
+    <input id="gusName" placeholder="Full Name">
+    <input id="gusSignupEmail" type="email" placeholder="Email">
+    <input id="gusSignupPassword" type="password" placeholder="Password (8+ characters)">
+    <button class="auth-action" id="gusSignupBtn">Sign Up</button>
+
+    <hr>
+
+    <h3>Player Login</h3>
+    <input id="gusLoginEmail" type="email" placeholder="Email">
+    <input id="gusLoginPassword" type="password" placeholder="Password">
+    <button class="auth-action" id="gusLoginBtn">Login</button>
+    <button class="auth-link" id="gusForgotBtn">Forgot Password?</button>
+
+    <div id="gusOtpArea" style="display:none">
+      <hr>
+      <h3 id="gusOtpTitle">Email OTP</h3>
+      <input id="gusOtp" inputmode="numeric" maxlength="8" placeholder="Enter OTP">
+      <button class="auth-action" id="gusVerifyBtn">Verify OTP</button>
+    </div>
+
+    <div id="gusNewPassword" style="display:none">
+      <h3>Create New Password</h3>
+      <input id="gusNewPass" type="password" placeholder="New Password">
+      <input id="gusConfirmPass" type="password" placeholder="Confirm Password">
+      <button class="auth-action" id="gusUpdatePassBtn">Update Password</button>
+    </div>
+
+    <p id="gusAuthMessage" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const panel=document.getElementById('gusAuthPanel');
+  const msg=document.getElementById('gusAuthMessage');
+  const pending={};
+  let count=0,email='',pendingAction='';
+
+  function say(t){msg.textContent=t}
+
+  function auth(action,values={}){
+    return new Promise((resolve,reject)=>{
+      const requestId='gus-'+(++count);
+      pending[requestId]={resolve,reject};
+      window.parent.postMessage({
+        type:'GUS_AUTH',action,requestId,...values
+      },window.location.origin);
+
+      setTimeout(()=>{
+        if(pending[requestId]){
+          delete pending[requestId];
+          reject(new Error('Request timed out. Try again.'));
+        }
+      },20000);
+    });
+  }
+
+  window.addEventListener('message',event=>{
+    if(event.origin!==window.location.origin)return;
+    const d=event.data;
+    if(!d||d.type!=='GUS_AUTH_RESULT')return;
+    const p=pending[d.requestId];
+    if(!p)return;
+    delete pending[d.requestId];
+    d.success?p.resolve(d):p.reject(new Error(d.message||'Failed'));
+  });
+
+  document.getElementById('gusAuthOpen').onclick=()=>panel.style.display='flex';
+  document.getElementById('gusAuthClose').onclick=()=>panel.style.display='none';
+
+  document.getElementById('gusSignupBtn').onclick=async()=>{
+    email=document.getElementById('gusSignupEmail').value.trim();
+    const name=document.getElementById('gusName').value.trim();
+    const password=document.getElementById('gusSignupPassword').value;
+    if(!name||!email||password.length<8)return say('Enter name, email and password (8+ characters).');
+    try{
+      await auth('signup',{email,name,password});
+      pendingAction='verify_signup';
+      document.getElementById('gusOtpArea').style.display='block';
+      document.getElementById('gusOtpTitle').textContent='Signup Verification OTP';
+      say('OTP sent. Check your email.');
+    }catch(e){say(e.message)}
+  };
+
+  document.getElementById('gusLoginBtn').onclick=async()=>{
+    email=document.getElementById('gusLoginEmail').value.trim();
+    const password=document.getElementById('gusLoginPassword').value;
+    if(!email||!password)return say('Enter email and password.');
+    try{
+      await auth('login',{email,password});
+      say('Login successful!');
+    }catch(e){say(e.message)}
+  };
+
+  document.getElementById('gusForgotBtn').onclick=async()=>{
+    email=document.getElementById('gusLoginEmail').value.trim();
+    if(!email)return say('Enter your email in the Login email field.');
+    try{
+      await auth('send_reset',{email});
+      pendingAction='verify_recovery';
+      document.getElementById('gusOtpArea').style.display='block';
+      document.getElementById('gusOtpTitle').textContent='Password Reset OTP';
+      say('Reset OTP sent. Check your email.');
+    }catch(e){say(e.message)}
+  };
+
+  document.getElementById('gusVerifyBtn').onclick=async()=>{
+    const token=document.getElementById('gusOtp').value.trim();
+    if(!token)return say('Enter the OTP.');
+    try{
+      await auth(pendingAction,{email,token});
+      if(pendingAction==='verify_recovery'){
+        document.getElementById('gusNewPassword').style.display='block';
+        say('OTP verified. Create your new password.');
+      }else{
+        say('Email verified! You can now log in.');
+      }
+    }catch(e){say(e.message)}
+  };
+
+  document.getElementById('gusUpdatePassBtn').onclick=async()=>{
+    const password=document.getElementById('gusNewPass').value;
+    const confirm=document.getElementById('gusConfirmPass').value;
+    if(password.length<8)return say('Password must be at least 8 characters.');
+    if(password!==confirm)return say('Passwords do not match.');
+    try{
+      await auth('update_password',{password});
+      say('Password updated successfully. You can log in.');
+      document.getElementById('gusNewPassword').style.display='none';
+    }catch(e){say(e.message)}
+  };
+})();
+</script>
+
 
 </body>
 </html>
