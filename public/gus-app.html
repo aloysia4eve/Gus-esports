@@ -444,8 +444,8 @@ if(d.type==='GUS_AUTH_SESSION'){
     }
   }
 
-  if(!d.authenticated){
-    window.gusPlayerUser=null;
+  if(d.event==='SIGNED_OUT'){
+  window.gusPlayerUser=null;
   }
 }
     
@@ -455,9 +455,22 @@ if(d.type==='GUS_AUTH_SESSION'){
     show('home');
   };
 
-  document.getElementById('gusAuthClose').onclick=()=>{
+  
+document.getElementById('gusAuthClose').onclick=()=>{
+  panel.style.display='none';
+  if(window.gusPlayerUser){
+    showPage('dashboard');
+  }else{
+    showPage('home');
+  }
+};
+
+panel.addEventListener('click',event=>{
+  if(event.target===panel){
     panel.style.display='none';
-  };
+  }
+});
+    
 
   document.getElementById('gusGoSignup').onclick=()=>show('signup');
   document.getElementById('gusGoLogin').onclick=()=>show('login');
