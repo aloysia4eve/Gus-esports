@@ -58,10 +58,41 @@ details.faq{margin-top:10px}details.faq summary{cursor:pointer;font-weight:700}d
 <section id="register" class="page"><div class="eyebrow">Secure your place</div><h1 class="pageTitle">Tournament registration</h1><div class="steps"><div class="step active" id="step1">01 · Details</div><div class="step" id="step2">02 · Review</div><div class="step" id="step3">03 · Payment</div></div><div id="registrationContent"></div></section>
 <section id="my" class="page"><div class="eyebrow">Player space</div><h1 class="pageTitle">My tournaments</h1><p class="muted small">Your registrations, assigned slots, room information and updates.</p><div class="panel" style="margin:18px 0"><div class="notice">Demo preview: registration data is stored only in this browser. A secure account and shared database are required for a live multi-player website.</div><div id="myList" style="margin-top:14px"></div></div><div class="panel"><h3>Notifications</h3><div id="notifications"></div></div></section>
 <section id="leaderboard" class="page"><div class="eyebrow">Performance matters</div><h1 class="pageTitle">Leaderboard</h1><div class="panel" style="margin-top:18px"><div class="listRow"><b>Player / Team</b><b>Event result</b><b>Position</b></div><div class="listRow"><span>Results update</span><span class="muted">Published after event</span><span>—</span></div><p class="muted small">Official standings will appear here when the tournament owner publishes results.</p></div></section>
-<section id="help" class="page"><div class="eyebrow">Need help?</div><h1 class="pageTitle">FAQ &amp; Help</h1><div id="faqList"></div></section>
+
+<section id="dashboard" class="page">
+  <div class="eyebrow">PLAYER ACCOUNT</div>
+  <h1 class="pageTitle">My Dashboard</h1>
+
+  <div class="panel" style="margin-top:18px">
+    <h2 id="dashName">Welcome, Player!</h2>
+    <p class="muted" id="dashEmail">Your account</p>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h3>Available Tournaments</h3>
+    <p class="muted small">Explore upcoming tournaments and join matches.</p>
+    <button class="btn primary" onclick="showPage('tournaments')">
+      View Tournaments
+    </button>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h3>My Registrations</h3>
+    <p class="muted small">View your registered tournaments.</p>
+    <button class="btn primary" onclick="showPage('my')">
+      My Tournaments
+    </button>
+  </div>
+
+  <button class="btn" style="margin-top:18px" onclick="playerLogout()">
+    Logout
+  </button>
+</section>
+  
+ <section id="help" class="page"><div class="eyebrow">Need help?</div><h1 class="pageTitle">FAQ &amp; Help</h1><div id="faqList"></div></section>
 </main>
 <footer class="footer"><div class="shell footerIn"><span>© 2026 GUS ESPORTS · PLAY • COMPETE • CONQUER</span><span>Rules · Privacy · Support · <a href="https://www.instagram.com/gus_esports/" target="_blank">Instagram</a></span></div></footer>
-<div id="adminLogin" class="modalBack"><div class="modal"><div class="modalHead"><div><div class="eyebrow adminBadge">Private access</div><h2 style="margin:5px 0">Owner sign in</h2></div><button class="x" onclick="closeAdmin()">×</button></div><div class="formGroup"><label>Owner passcode</label><input class="field" id="adminPass" type="password" placeholder="Enter passcode" autocomplete="off"></div><button class="btn primary" style="margin-top:12px" onclick="adminLogin()">Sign in</button></div></div>
+<div id="adminLogin"<section class="modalBack"><div class="modal"><div class="modalHead"><div><div class="eyebrow adminBadge">Private access</div><h2 style="margin:5px 0">Owner sign in</h2></div><button class="x" onclick="closeAdmin()">×</button></div><div class="formGroup"><label>Owner passcode</label><input class="field" id="adminPass" type="password" placeholder="Enter passcode" autocomplete="off"></div><button class="btn primary" style="margin-top:12px" onclick="adminLogin()">Sign in</button></div></div>
 <div id="adminModal" class="modalBack"><div class="modal"><div class="modalHead"><div><div class="eyebrow adminBadge">Private owner workspace</div><h2 style="margin:5px 0">Tournament control</h2></div><button class="x" onclick="closeAdmin()">×</button></div><div class="tabs" style="margin:15px 0"><button class="tab active" onclick="adminTab('create',this)">Create event</button><button class="tab" onclick="adminTab('manage',this)">Manage events</button><button class="tab" onclick="adminTab('room',this)">Room control</button><button class="tab" onclick="adminTab('notices',this)">Announcements</button><button class="tab" onclick="adminTab('faq',this)">FAQ</button></div><div id="adminContent"></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -98,7 +129,49 @@ let notes=JSON.parse(localStorage.getItem('gusNotes')||'[]');
 let selected=null, regDraft=null, adminAuthed=false, adminView='create';
 function save(){localStorage.setItem('gusEvents',JSON.stringify(events));localStorage.setItem('gusRegs',JSON.stringify(regs));localStorage.setItem('gusNotes',JSON.stringify(notes))}
 function toast(t){let x=document.getElementById('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2800)}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===id));if(id==='tournaments')renderTournaments();if(id==='my')renderMy();if(id==='help')renderFaq();window.scrollTo({top:0,behavior:'smooth'})}
+
+function renderDashboard(){
+  const user=window.gusPlayerUser;
+  if(!user)return;
+
+  const name=user.name || user.full_name || 'Player';
+
+  document.getElementById('dashName').textContent='Welcome, '+name+'!';
+  document.getElementById('dashEmail').textContent=user.email || '';
+}
+
+async function playerLogout(){
+  try{
+    await auth('logout');
+    window.gusPlayerUser=null;
+    window.gusPendingTournament=null;
+    showPage('home');
+    document.getElementById('gusAuthOpen').textContent='PLAYER ACCOUNT';
+  }catch(e){
+    alert(e.message);
+  }
+}
+  
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+
+  const page=document.getElementById(id);
+  if(!page)return;
+
+  page.classList.add('active');
+
+  document.querySelectorAll('[data-nav]').forEach(a=>{
+    a.classList.toggle('active',a.dataset.nav===id);
+  });
+
+  if(id==='tournaments')renderTournaments();
+  if(id==='my')renderMy();
+  if(id==='help')renderFaq();
+  if(id==='dashboard')renderDashboard();
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+  
 function card(e){let pct=Math.min(100,e.booked/e.total*100);return `<article class="card"><div class="cardTop"><span class="gameTag">${gameTag(e.game)}</span><span class="status ${e.status.toLowerCase()}">${e.status.toUpperCase()}</span></div><div class="cardBody"><h3>${esc(e.name)}</h3><div class="muted small">${esc(e.category)} · ${e.mode} · ${esc(e.map)}</div><div class="meta"><div>DATE & TIME<b>${fmt(e.date)} · ${e.time}</b></div><div>PRIZE POOL<b>₹${e.prize}</b></div><div>ENTRY FEE<b>${e.fee===0?'FREE':'₹'+e.fee}</b></div><div>SLOTS<b>${e.booked}/${e.total} booked</b></div></div><div class="slotbar"><i style="width:${pct}%"></i></div><div class="muted small">${Math.max(0,e.total-e.booked)} slots remaining</div><div class="cardFoot"><span class="price">${e.status==='Completed'?'Results available':e.booked>=e.total?'FULL':e.status==='Live'?'Registration closed': 'Registration open'} <small></small></span><button class="btn ${e.status==='Upcoming'&&e.booked<e.total?'primary':''}" onclick="details(${e.id})">View details</button></div></div></article>`}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(d){return new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
@@ -420,7 +493,8 @@ document.getElementById('gusLoginBtn').onclick=async()=>{
 
     window.gusPlayerUser=result.user;
     panel.style.display='none';
-
+showPage('dashboard');
+renderDashboard();
     document.getElementById('gusAuthOpen').textContent='MY ACCOUNT';
 
     say('Login successful!');
