@@ -408,47 +408,31 @@ if(d.type==='GUS_AUTH_SESSION'){
     }catch(e){say(e.message)}
   };
 
-  document.getElementById('gusLoginBtn').onclick=async()=>{
-    const email=document.getElementById('gusLoginEmail').value.trim();
-    const password=document.getElementById('gusLoginPassword').value;
 
-    if(!email||!password)return say('Enter email and password.');
+document.getElementById('gusLoginBtn').onclick=async()=>{
+  const email=document.getElementById('gusLoginEmail').value.trim();
+  const password=document.getElementById('gusLoginPassword').value;
 
-    try{
-      await auth('login',{email,password});
-      say('Login successful!');
-    }catch(e){say(e.message)}
-  };
+  if(!email||!password)return say('Enter email and password.');
 
-  document.getElementById('gusForgotBtn').onclick=()=>{
-    document.getElementById('gusForgotEmail').value=
-      document.getElementById('gusLoginEmail').value.trim();
-    show('forgot');
-  };
+  try{
+    const result=await auth('login',{email,password});
 
-  document.getElementById('gusSendReset').onclick=async()=>{
-    const email=document.getElementById('gusForgotEmail').value.trim();
-    if(!email)return say('Enter your registered email.');
+    window.gusPlayerUser=result.user;
+    panel.style.display='none';
 
-    try{
-      await auth('send_reset',{email});
-      say('Password reset link sent. Check your email.');
-    }catch(e){say(e.message)}
-  };
+    document.getElementById('gusAuthOpen').textContent='MY ACCOUNT';
 
-  document.getElementById('gusUpdatePass').onclick=async()=>{
-    const password=document.getElementById('gusNewPass').value;
-    const confirm=document.getElementById('gusConfirmPass').value;
-
-    if(password.length<8)return say('Password must be at least 8 characters.');
-    if(password!==confirm)return say('Passwords do not match.');
-
-    try{
-      await auth('update_password',{password});
-      show('login');
-      say('Password updated. You can now log in.');
-    }catch(e){say(e.message)}
-  };
+    say('Login successful!');
+    
+    if(window.gusPendingTournament){
+      const id=window.gusPendingTournament;
+      window.gusPendingTournament=null;
+      startReg(id);
+    }
+  }catch(e){say(e.message)}
+};
+    
 })();
 </script>
   
